@@ -17,6 +17,7 @@ use App\Http\Controllers\PaymentAccountController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductStatusController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\WishlistController;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureKtmVerified;
@@ -64,6 +65,10 @@ Route::middleware('auth')->group(function () {
         Route::put('/produk/{product}', [ProductController::class, 'update'])->name('products.update');
         Route::delete('/produk/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
         Route::patch('/produk/{product}/status', [ProductStatusController::class, 'update'])->name('products.status.update');
+
+        // Laporkan iklan (penipuan, barang terlarang, spam, dll.)
+        Route::post('/produk/{product}/laporan', [ReportController::class, 'store'])
+            ->middleware('throttle:10,1')->name('products.report');
 
         // Wishlist
         Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist.index');
