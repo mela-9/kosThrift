@@ -2,8 +2,11 @@
 
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\KtmReviewController;
+use App\Http\Controllers\Admin\OrderMonitorController;
 use App\Http\Controllers\Admin\ProductModerationController;
+use App\Http\Controllers\Admin\ReportReviewController;
 use App\Http\Controllers\Admin\UserDirectoryController;
+use App\Http\Controllers\Admin\UserSuspensionController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CartItemController;
 use App\Http\Controllers\CheckoutController;
@@ -117,7 +120,16 @@ Route::middleware('auth')->group(function () {
         Route::get('/iklan', [ProductModerationController::class, 'index'])->name('products.index');
         Route::delete('/iklan/{product}', [ProductModerationController::class, 'destroy'])->name('products.destroy');
 
+        Route::get('/laporan', [ReportReviewController::class, 'index'])->name('reports.index');
+        Route::post('/laporan/{report}/turunkan', [ReportReviewController::class, 'takeDown'])->name('reports.take-down');
+        Route::post('/laporan/{report}/tolak', [ReportReviewController::class, 'dismiss'])->name('reports.dismiss');
+
+        Route::get('/pesanan', [OrderMonitorController::class, 'index'])->name('orders.index');
+        Route::get('/pesanan/{order}/bukti-bayar', [OrderMonitorController::class, 'paymentProof'])->name('orders.payment-proof');
+
         Route::get('/pengguna', [UserDirectoryController::class, 'index'])->name('users.index');
+        Route::post('/pengguna/{user}/blokir', [UserSuspensionController::class, 'store'])->name('users.suspend');
+        Route::delete('/pengguna/{user}/blokir', [UserSuspensionController::class, 'destroy'])->name('users.unsuspend');
     });
 
     // Profile bawaan Breeze

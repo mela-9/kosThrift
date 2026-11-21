@@ -28,6 +28,10 @@ class OrderService
             $this->fail('Kamu tidak bisa memesan barangmu sendiri.', 'seller_id');
         }
 
+        if (User::query()->whereKey($sellerId)->whereNotNull('suspended_at')->exists()) {
+            $this->fail('Penjual ini sedang tidak dapat menerima pesanan.', 'seller_id');
+        }
+
         return DB::transaction(function () use ($buyer, $sellerId, $method, $note): Order {
             $cartIds = $buyer->cartProducts()
                 ->where('products.seller_id', $sellerId)

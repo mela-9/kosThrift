@@ -49,6 +49,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'ktm_verified_at' => 'datetime',
+            'suspended_at' => 'datetime',
         ];
     }
 
@@ -74,6 +75,18 @@ class User extends Authenticatable
     public function cartProducts(): BelongsToMany
     {
         return $this->belongsToMany(Product::class, 'cart_items')->withTimestamps();
+    }
+
+    /** Akun diblokir admin: tidak bisa masuk dan iklannya disembunyikan. */
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null;
+    }
+
+    /** Pesan untuk akun yang diblokir (dipakai saat login dan saat sesi diputus). */
+    public static function suspensionMessage(?string $reason): string
+    {
+        return 'Akunmu dinonaktifkan oleh admin.'.($reason ? " Alasan: {$reason}" : '');
     }
 
     public function isKtmVerified(): bool

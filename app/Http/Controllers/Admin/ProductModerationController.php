@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\AdminListRequest;
 use App\Http\Resources\AdminProductResource;
 use App\Models\Product;
+use App\Services\ReportReviewService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -33,9 +35,12 @@ class ProductModerationController extends Controller
     }
 
     /** Turunkan iklan yang melanggar (disembunyikan, bukan dihapus permanen): DELETE /admin/iklan/{slug} */
-    public function destroy(Product $product): RedirectResponse
+    public function destroy(Request $request, Product $product, ReportReviewService $reports): RedirectResponse
     {
         $product->delete();
+
+        // Laporan yang masih menunggu untuk iklan ini ikut ditutup.
+        $reports->resolvePendingFor($product->id, $request->user());
 
         return back()->with('success', 'Iklan diturunkan.');
     }
