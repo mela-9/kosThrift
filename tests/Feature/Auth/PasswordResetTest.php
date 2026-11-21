@@ -70,4 +70,23 @@ class PasswordResetTest extends TestCase
             return true;
         });
     }
+
+    public function test_requesting_a_reset_never_hands_out_a_token_or_reveals_if_the_email_exists(): void
+    {
+        Notification::fake();
+
+        $user = User::factory()->create();
+
+        $known = $this->post('/forgot-password', ['email' => $user->email]);
+        $unknown = $this->post('/forgot-password', ['email' => 'tidak-ada@example.com']);
+
+        // Tidak langsung diarahkan ke form password baru; jawabannya sama untuk email apa pun.
+        $known->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertStringNotContainsString('reset-password', $known->headers->get('Location'));
+        $known->assertSessionHas('status');
+        $unknown->assertSessionHasNoErrors()->assertSessionHas('status');
+
+        Notification::assertSentToTimes($user, ResetPassword::class, 1);
+        Notification::assertCount(1);
+    }
 }
