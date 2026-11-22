@@ -11,6 +11,7 @@ const NAV = [
     { href: '/admin/laporan', label: 'Laporan', icon: 'flag', badge: 'reports' },
     { href: '/admin/pesanan', label: 'Pesanan', icon: 'receipt' },
     { href: '/admin/pengguna', label: 'Pengguna', icon: 'people' },
+    { href: '/admin/log', label: 'Log Aksi', icon: 'clock-history' },
 ];
 
 /**

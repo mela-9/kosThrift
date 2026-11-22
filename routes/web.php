@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\KtmReviewController;
 use App\Http\Controllers\Admin\OrderMonitorController;
 use App\Http\Controllers\Admin\ProductModerationController;
@@ -129,6 +130,8 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/pesanan', [OrderMonitorController::class, 'index'])->name('orders.index');
         Route::get('/pesanan/{order}/bukti-bayar', [OrderMonitorController::class, 'paymentProof'])->name('orders.payment-proof');
+
+        Route::get('/log', [AuditLogController::class, 'index'])->name('audit-log.index');
 
         Route::get('/pengguna', [UserDirectoryController::class, 'index'])->name('users.index');
         Route::post('/pengguna/{user}/blokir', [UserSuspensionController::class, 'store'])->name('users.suspend');
