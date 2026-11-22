@@ -444,4 +444,95 @@ class AdminModerationTest extends TestCase
         $this->assertDatabaseCount('orders', 0);
         $this->assertSame(ProductStatus::Active, $product->fresh()->status);
     }
+
+    // ---------- Pesanan berjalan saat tindakan admin ----------
+
+    private function orderFor(Product $product, OrderStatus $status): Order
+    {
+        $product->update(['status' => ProductStatus::Reserved]);
+
+        $order = $this->order([
+            'buyer_id' => User::factory()->create()->id,
+            'seller_id' => $product->seller_id,
+            'status' => $status,
+            'payment_method' => PaymentMethod::Transfer,
+        ]);
+        $order->items()->create(['product_id' => $product->id, 'title' => $product->title, 'price' => $product->price]);
+
+        return $order;
+    }
+
+    public function test_taking_down_a_reported_product_cancels_its_unpaid_orders_but_not_paid_ones(): void
+    {
+        $product = Product::factory()->create();
+        $report = $this->report($product);
+        $pending = $this->orderFor($product, OrderStatus::Pending);
+        $awaiting = $this->orderFor($product, OrderStatus::AwaitingPayment);
+        $reported = $this->orderFor($product, OrderStatus::PaymentReported);
+
+        $this->actingAs($this->admin())
+            ->post("/admin/laporan/{$report->id}/turunkan")
+            ->assertSessionHas('success', fn ($message) => str_contains($message, '2 pesanan'));
+
+        $this->assertSame(OrderStatus::Cancelled, $pending->fresh()->status);
+        $this->assertSame(OrderStatus::Cancelled, $awaiting->fresh()->status);
+        $this->assertNotNull($pending->fresh()->cancel_reason);
+        $this->assertNull($pending->fresh()->cancelled_by);
+        // Uang sudah dilaporkan: dibiarkan agar admin bisa menindaklanjutinya lewat /admin/pesanan.
+        $this->assertSame(OrderStatus::PaymentReported, $reported->fresh()->status);
+    }
+
+    public function test_other_items_of_a_cancelled_multi_item_order_are_released(): void
+    {
+        $seller = User::factory()->create();
+        $taken = Product::factory()->create(['seller_id' => $seller->id]);
+        $other = Product::factory()->create(['seller_id' => $seller->id]);
+        $order = $this->orderFor($taken, OrderStatus::Pending);
+        $other->update(['status' => ProductStatus::Reserved]);
+        $order->items()->create(['product_id' => $other->id, 'title' => $other->title, 'price' => $other->price]);
+
+        $this->actingAs($this->admin())->delete("/admin/iklan/{$taken->slug}");
+
+        $this->assertSame(OrderStatus::Cancelled, $order->fresh()->status);
+        $this->assertSame(ProductStatus::Active, $other->fresh()->status);
+    }
+
+    public function test_suspending_a_seller_cancels_their_unpaid_orders_and_releases_the_items(): void
+    {
+        $seller = User::factory()->create();
+        $product = Product::factory()->create(['seller_id' => $seller->id]);
+        $open = $this->orderFor($product, OrderStatus::Accepted);
+
+        $paidProduct = Product::factory()->create(['seller_id' => $seller->id]);
+        $paid = $this->orderFor($paidProduct, OrderStatus::Paid);
+
+        $this->actingAs($this->admin())
+            ->post("/admin/pengguna/{$seller->id}/blokir", ['reason' => 'Terbukti menipu'])
+            ->assertSessionHas('success', fn ($message) => str_contains($message, '1 pesanan'));
+
+        $this->assertSame(OrderStatus::Cancelled, $open->fresh()->status);
+        $this->assertSame(ProductStatus::Active, $product->fresh()->status);
+        $this->assertSame(OrderStatus::Paid, $paid->fresh()->status);
+    }
+
+    public function test_suspending_a_buyer_cancels_their_unpaid_orders(): void
+    {
+        $product = Product::factory()->create();
+        $order = $this->orderFor($product, OrderStatus::Pending);
+
+        $this->actingAs($this->admin())
+            ->post("/admin/pengguna/{$order->buyer_id}/blokir", ['reason' => 'Pembeli bermasalah']);
+
+        $this->assertSame(OrderStatus::Cancelled, $order->fresh()->status);
+        $this->assertSame(ProductStatus::Active, $product->fresh()->status);
+    }
+
+    public function test_sensitive_endpoints_are_rate_limited(): void
+    {
+        for ($i = 0; $i < 6; $i++) {
+            $this->post('/forgot-password', ['email' => "orang{$i}@example.com"])->assertSessionHasNoErrors();
+        }
+
+        $this->post('/forgot-password', ['email' => 'orang7@example.com'])->assertStatus(429);
+    }
 }

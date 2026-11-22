@@ -184,7 +184,7 @@ export default function Index({ users, filters }) {
             <ReasonDialog
                 open={Boolean(blocking)}
                 title={`Blokir ${blocking?.name}?`}
-                description="Akun tidak bisa masuk lagi dan semua iklannya disembunyikan dari katalog. Alasan ditampilkan kepada pengguna saat mencoba masuk."
+                description="Akun tidak bisa masuk lagi, semua iklannya disembunyikan dari katalog, dan pesanannya yang belum dibayar dibatalkan. Alasan ditampilkan kepada pengguna saat mencoba masuk."
                 placeholder="Mis. Terbukti menipu pembeli, dilaporkan beberapa pengguna."
                 confirmLabel="Blokir akun"
                 error={errors.reason}

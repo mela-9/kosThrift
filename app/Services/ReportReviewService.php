@@ -12,13 +12,18 @@ use Illuminate\Validation\ValidationException;
 /** Aturan peninjauan laporan oleh admin: turunkan iklan yang terbukti melanggar, atau tolak laporan. */
 class ReportReviewService
 {
+    public function __construct(private readonly OrderService $orders) {}
+
     /**
      * Laporan terbukti: iklan diturunkan (soft delete) dan SEMUA laporan yang masih menunggu
      * untuk iklan yang sama ikut ditutup, supaya admin tidak meninjau hal yang sama berulang.
+     * Pesanan belum dibayar untuk iklan itu ikut dibatalkan.
+     *
+     * @return int jumlah pesanan berjalan yang dibatalkan
      */
-    public function takeDown(Report $report, User $admin): void
+    public function takeDown(Report $report, User $admin): int
     {
-        DB::transaction(function () use ($report, $admin): void {
+        return DB::transaction(function () use ($report, $admin): int {
             $report = Report::query()->lockForUpdate()->findOrFail($report->id);
             $this->assertPending($report);
 
@@ -29,8 +34,12 @@ class ReportReviewService
             }
 
             $this->resolvePendingFor($report->product_id, $admin);
+
+            return $this->orders->cancelOpenOrdersForProduct($report->product_id, self::TAKEDOWN_REASON);
         });
     }
+
+    public const TAKEDOWN_REASON = 'Pesanan dibatalkan karena iklan diturunkan admin.';
 
     /** Laporan tidak terbukti: hanya laporan ini yang ditutup, iklan tetap tayang. */
     public function dismiss(Report $report, User $admin): void

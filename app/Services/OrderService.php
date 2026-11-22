@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\PaymentAccount;
 use App\Models\Product;
 use App\Models\User;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -276,6 +277,71 @@ class OrderService
         }
 
         return $expiredCount;
+    }
+
+    /**
+     * Admin menurunkan iklan: batalkan pesanan yang belum dibayar untuk iklan itu supaya pembeli tidak menunggu sia-sia.
+     * Pesanan yang uangnya sudah dilaporkan atau dikonfirmasi tidak disentuh (admin menindaklanjuti lewat /admin/pesanan).
+     *
+     * @return int jumlah pesanan yang dibatalkan
+     */
+    public function cancelOpenOrdersForProduct(int $productId, string $reason): int
+    {
+        $ids = Order::query()
+            ->whereIn('status', $this->openStatuses())
+            ->whereHas('items', fn ($items) => $items->where('product_id', $productId))
+            ->pluck('id');
+
+        return $this->cancelBySystem($ids, $reason);
+    }
+
+    /**
+     * Akun diblokir: batalkan pesanan berjalan yang belum dibayar, baik sebagai pembeli maupun penjual,
+     * agar barang yang ditahan kembali tayang. Aturan pesanan yang sudah dibayar sama seperti di atas.
+     *
+     * @return int jumlah pesanan yang dibatalkan
+     */
+    public function cancelOpenOrdersForUser(User $user, string $reason): int
+    {
+        $ids = Order::query()
+            ->whereIn('status', $this->openStatuses())
+            ->where(fn ($query) => $query->where('buyer_id', $user->id)->orWhere('seller_id', $user->id))
+            ->pluck('id');
+
+        return $this->cancelBySystem($ids, $reason);
+    }
+
+    /** @return list<string> status yang belum melibatkan pembayaran */
+    private function openStatuses(): array
+    {
+        return [OrderStatus::Pending->value, OrderStatus::Accepted->value, OrderStatus::AwaitingPayment->value];
+    }
+
+    /** @param  Collection<int, int>  $ids */
+    private function cancelBySystem(Collection $ids, string $reason): int
+    {
+        $cancelled = 0;
+
+        foreach ($ids as $id) {
+            DB::transaction(function () use ($id, $reason, &$cancelled): void {
+                $order = Order::query()->lockForUpdate()->find($id);
+
+                if (! $order || ! in_array($order->status->value, $this->openStatuses(), true)) {
+                    return; // sudah berubah sejak daftar diambil
+                }
+
+                $order->update([
+                    'status' => OrderStatus::Cancelled,
+                    'cancel_reason' => $reason,
+                    'cancelled_at' => now(),
+                ]);
+
+                $this->setProductStatus($order, ProductStatus::Reserved, ProductStatus::Active);
+                $cancelled++;
+            });
+        }
+
+        return $cancelled;
     }
 
     private function lock(Order $order): Order

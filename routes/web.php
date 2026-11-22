@@ -75,18 +75,20 @@ Route::middleware('auth')->group(function () {
 
         // Wishlist
         Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist.index');
-        Route::post('/wishlist/{product}', [WishlistController::class, 'toggle'])->name('wishlist.toggle');
+        Route::post('/wishlist/{product}', [WishlistController::class, 'toggle'])
+            ->middleware('throttle:60,1')->name('wishlist.toggle');
 
         // Troli
         Route::get('/troli', [CartController::class, 'index'])->name('cart.index');
-        Route::post('/troli', [CartItemController::class, 'store'])->name('cart.items.store');
+        Route::post('/troli', [CartItemController::class, 'store'])
+            ->middleware('throttle:60,1')->name('cart.items.store');
         Route::delete('/troli/{product}', [CartItemController::class, 'destroy'])->name('cart.items.destroy');
 
         // Checkout: WAJIB terverifikasi KTM (pembeli maupun penjual)
         Route::get('/checkout/{seller}', [CheckoutController::class, 'show'])
             ->middleware(EnsureKtmVerified::class)->name('checkout.show');
         Route::post('/pesanan', [CheckoutController::class, 'store'])
-            ->middleware(EnsureKtmVerified::class)->name('orders.store');
+            ->middleware([EnsureKtmVerified::class, 'throttle:20,1'])->name('orders.store');
 
         // Pesanan
         Route::get('/pesanan', [OrderController::class, 'index'])->name('orders.index');

@@ -217,7 +217,7 @@ export default function Index({ reports, filters }) {
                 title={takeDown ? 'Turunkan iklan ini?' : 'Tolak laporan ini?'}
                 message={
                     takeDown
-                        ? `"${target?.report.product.title}" akan disembunyikan dari katalog dan semua laporan yang menunggu untuk iklan ini ditutup.`
+                        ? `"${target?.report.product.title}" akan disembunyikan dari katalog, semua laporan yang menunggu untuk iklan ini ditutup, dan pesanan yang belum dibayar ikut dibatalkan.`
                         : 'Laporan ditutup tanpa tindakan. Iklan tetap tayang.'
                 }
                 confirmLabel={takeDown ? 'Ya, turunkan' : 'Ya, tolak'}

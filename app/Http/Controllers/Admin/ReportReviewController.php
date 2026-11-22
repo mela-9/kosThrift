@@ -59,9 +59,10 @@ class ReportReviewController extends Controller
     /** Laporan terbukti, turunkan iklan: POST /admin/laporan/{id}/turunkan */
     public function takeDown(Request $request, Report $report, ReportReviewService $reviews): RedirectResponse
     {
-        $reviews->takeDown($report, $request->user());
+        $cancelled = $reviews->takeDown($report, $request->user());
 
-        return back()->with('success', 'Iklan diturunkan dan laporan ditutup.');
+        return back()->with('success', 'Iklan diturunkan dan laporan ditutup.'
+            .($cancelled > 0 ? " {$cancelled} pesanan berjalan dibatalkan." : ''));
     }
 
     /** Laporan tidak terbukti: POST /admin/laporan/{id}/tolak */
