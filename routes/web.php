@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\KtmReviewController;
 use App\Http\Controllers\Admin\OrderMonitorController;
 use App\Http\Controllers\Admin\ProductModerationController;
@@ -16,12 +16,14 @@ use App\Http\Controllers\InfoPageController;
 use App\Http\Controllers\KtmVerificationController;
 use App\Http\Controllers\MyProductController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\OrderReviewController;
 use App\Http\Controllers\OrderTransitionController;
 use App\Http\Controllers\PaymentAccountController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductStatusController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SellerProfileController;
 use App\Http\Controllers\WishlistController;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureKtmVerified;
@@ -33,6 +35,7 @@ use Inertia\Inertia;
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/produk', [ProductController::class, 'index'])->name('products.index');
 Route::get('/produk/{product}', [ProductController::class, 'show'])->name('products.show');
+Route::get('/penjual/{seller}', [SellerProfileController::class, 'show'])->name('sellers.show');
 
 // Route Halaman Informasi & Bantuan (Publik)
 Route::controller(InfoPageController::class)->group(function () {
@@ -101,6 +104,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/pesanan/{order}/lapor-bayar', [OrderTransitionController::class, 'reportPayment'])->name('orders.report-payment');
         Route::post('/pesanan/{order}/konfirmasi-bayar', [OrderTransitionController::class, 'confirmPayment'])->name('orders.confirm-payment');
         Route::post('/pesanan/{order}/selesai', [OrderTransitionController::class, 'complete'])->name('orders.complete');
+        Route::post('/orders/{order}/review', [OrderReviewController::class, 'store'])->name('orders.review.store');
 
         // Akun pembayaran penjual (rekening / e-wallet)
         Route::get('/pengaturan/pembayaran', [PaymentAccountController::class, 'index'])->name('payment-accounts.index');

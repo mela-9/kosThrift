@@ -14,7 +14,7 @@ import WishlistButton from '@/Components/Product/WishlistButton';
  *   seller: { name, ktm_verified }
  * }
  */
-export default function ProductCard({ product, onToggleWishlist, onAddToCart }) {
+export default function ProductCard({ product, onToggleWishlist, onAddToCart, showActions = true }) {
     const {
         slug,
         title,
@@ -64,7 +64,9 @@ export default function ProductCard({ product, onToggleWishlist, onAddToCart }) 
                         className="absolute left-2 top-2"
                     />
                 )}
-                <WishlistButton active={is_wishlisted} onToggle={() => onToggleWishlist?.(product)} />
+                {showActions && (
+                    <WishlistButton active={is_wishlisted} onToggle={() => onToggleWishlist?.(product)} />
+                )}
             </div>
 
             <div className="flex flex-1 flex-col justify-between p-space-sm md:p-space-md">
@@ -83,6 +85,7 @@ export default function ProductCard({ product, onToggleWishlist, onAddToCart }) 
 
                 <div className="mt-2.5 border-t border-surface-container-low pt-2">
                     <Price price={price} originalPrice={original_price} />
+                    {showActions ? (
                     <div className="mt-2 grid grid-cols-2 gap-1.5">
                         <button
                             type="button"
@@ -100,6 +103,14 @@ export default function ProductCard({ product, onToggleWishlist, onAddToCart }) 
                             Detail
                         </Link>
                     </div>
+                    ) : (
+                        <Link
+                            href={href}
+                            className="mt-2 flex h-9 items-center justify-center rounded-lg border border-outline-variant/40 bg-surface-container-low text-label-sm font-label-sm font-semibold text-on-surface-variant hover:text-primary"
+                        >
+                            Lihat barang
+                        </Link>
+                    )}
                 </div>
             </div>
         </article>

@@ -242,11 +242,19 @@ export default function Show({ product, related, report_reasons: reportReasons }
                                 {initials(product.seller.name)}
                             </div>
                             <div className="min-w-0">
-                                <p className="truncate font-headline-sm text-body-lg font-bold text-on-surface">
+                                <Link
+                                    href={`/penjual/${product.seller.id}`}
+                                    className="block truncate font-headline-sm text-body-lg font-bold text-primary-container hover:underline"
+                                >
                                     {product.seller.name}
-                                </p>
+                                </Link>
                                 <p className="text-body-sm font-body-sm text-on-surface-variant">
                                     Bergabung sejak {product.seller.member_since}
+                                </p>
+                                <p className="mt-1 flex items-center gap-1 text-body-sm font-body-sm text-on-surface-variant">
+                                    <Icon name="star-fill" className="text-secondary" />
+                                    {product.seller.rating_average ?? 'Belum ada rating'}
+                                    <span>({product.seller.reviews_count} ulasan)</span>
                                 </p>
                                 {product.seller.ktm_verified && <VerifiedBadge className="mt-1" />}
                             </div>

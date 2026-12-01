@@ -169,10 +169,25 @@ export default function Show({ order, payment_accounts }) {
     const [busy, setBusy] = useState(false);
     const [accountId, setAccountId] = useState(payment_accounts[0]?.id ?? '');
     const [sellerNote, setSellerNote] = useState('');
+    const [reviewRating, setReviewRating] = useState(0);
+    const [reviewComment, setReviewComment] = useState('');
 
     const isSeller = order.role === 'seller';
     const can = (action) => order.actions.includes(action);
     const steps = buildSteps(order);
+    const submitReview = (event) => {
+        event.preventDefault();
+        if (reviewRating < 1 || busy) return;
+
+        setBusy(true);
+        router.post(`/orders/${order.code}/review`, {
+            rating: reviewRating,
+            comment: reviewComment,
+        }, {
+            preserveScroll: true,
+            onFinish: () => setBusy(false),
+        });
+    };
 
     const send = (path, data = {}, onSuccessExtra = null) => {
         setBusy(true);
@@ -351,6 +366,78 @@ export default function Show({ order, payment_accounts }) {
                             </Card>
                         )}
 
+                        {order.status === 'completed' && (
+                            order.review ? (
+                                <Card title="Ulasan untuk penjual">
+                                    <div className="flex gap-1 text-secondary" aria-label={`Rating ${order.review.rating} dari 5`}>
+                                        {Array.from({ length: 5 }, (_, index) => (
+                                            <Icon
+                                                key={index}
+                                                name={index < order.review.rating ? 'star-fill' : 'star'}
+                                                className="text-[18px]"
+                                            />
+                                        ))}
+                                    </div>
+                                    {order.review.comment && (
+                                        <p className="mt-2 whitespace-pre-line text-body-md font-body-md text-on-surface-variant">
+                                            {order.review.comment}
+                                        </p>
+                                    )}
+                                </Card>
+                            ) : !isSeller && (
+                                <Card title="Bagaimana pengalamanmu?">
+                                    <p className="mb-3 text-body-md font-body-md text-on-surface-variant">
+                                        Beri rating untuk membantu mahasiswa lain mengenal penjual.
+                                    </p>
+                                    <form onSubmit={submitReview} className="space-y-4">
+                                        <div>
+                                            <div className="flex gap-1" role="group" aria-label="Pilih rating">
+                                                {Array.from({ length: 5 }, (_, index) => {
+                                                    const rating = index + 1;
+                                                    return (
+                                                        <button
+                                                            key={rating}
+                                                            type="button"
+                                                            onClick={() => setReviewRating(rating)}
+                                                            aria-label={`${rating} bintang`}
+                                                            aria-pressed={reviewRating === rating}
+                                                            className="rounded p-1 text-[24px] text-secondary hover:scale-110 focus:outline-none focus:ring-2 focus:ring-primary-container"
+                                                        >
+                                                            <Icon name={rating <= reviewRating ? 'star-fill' : 'star'} />
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                            {errors.rating && <p role="alert" className="mt-1 text-body-sm font-body-sm font-semibold text-error">{errors.rating}</p>}
+                                            {errors.order && <p role="alert" className="mt-1 text-body-sm font-body-sm font-semibold text-error">{errors.order}</p>}
+                                        </div>
+                                        <div>
+                                            <label htmlFor="review_comment" className="mb-1.5 block text-label-lg font-label-lg font-bold text-on-surface">
+                                                Komentar (opsional)
+                                            </label>
+                                            <textarea
+                                                id="review_comment"
+                                                value={reviewComment}
+                                                onChange={(event) => setReviewComment(event.target.value)}
+                                                maxLength={2000}
+                                                placeholder="Ceritakan pengalaman transaksimu"
+                                                className={`${textareaClass} min-h-24`}
+                                            />
+                                            {errors.comment && <p role="alert" className="mt-1 text-body-sm font-body-sm font-semibold text-error">{errors.comment}</p>}
+                                        </div>
+                                        <button
+                                            type="submit"
+                                            disabled={busy || reviewRating < 1}
+                                            className="flex h-11 items-center gap-2 rounded-xl bg-primary-container px-5 text-label-lg font-label-lg font-bold text-white hover:bg-tertiary disabled:opacity-50"
+                                        >
+                                            <Icon name="send-check" className="text-[14px]" />
+                                            Kirim ulasan
+                                        </button>
+                                    </form>
+                                </Card>
+                            )
+                        )}
+
                         {order.actions.length > 0 && (
                             <Card title="Tindakan">
                                 {can('accept') && (
@@ -470,9 +557,18 @@ export default function Show({ order, payment_accounts }) {
                                     {initials(order.counterpart.name)}
                                 </div>
                                 <div className="min-w-0">
-                                    <p className="truncate font-headline-sm text-body-lg font-bold text-on-surface">
-                                        {order.counterpart.name}
-                                    </p>
+                                    {isSeller ? (
+                                        <p className="truncate font-headline-sm text-body-lg font-bold text-on-surface">
+                                            {order.counterpart.name}
+                                        </p>
+                                    ) : (
+                                        <Link
+                                            href={`/penjual/${order.counterpart.id}`}
+                                            className="block truncate font-headline-sm text-body-lg font-bold text-primary-container hover:underline"
+                                        >
+                                            {order.counterpart.name}
+                                        </Link>
+                                    )}
                                     {order.counterpart.ktm_verified && <VerifiedBadge className="mt-0.5" />}
                                 </div>
                             </div>

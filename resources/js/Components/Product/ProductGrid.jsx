@@ -1,7 +1,7 @@
 import Icon from '@/Components/UI/Icon';
 import ProductCard from '@/Components/Product/ProductCard';
 
-export default function ProductGrid({ products = [], onToggleWishlist, onAddToCart }) {
+export default function ProductGrid({ products = [], onToggleWishlist, onAddToCart, showActions = true }) {
     if (products.length === 0) {
         return (
             <div className="flex flex-col items-center rounded-2xl border border-dashed border-outline-variant bg-surface-container-lowest px-4 py-16 text-center">
@@ -22,6 +22,7 @@ export default function ProductGrid({ products = [], onToggleWishlist, onAddToCa
                     product={product}
                     onToggleWishlist={onToggleWishlist}
                     onAddToCart={onAddToCart}
+                    showActions={showActions}
                 />
             ))}
         </div>

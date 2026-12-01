@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
+use App\Models\Order;
 use App\Services\OrderService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -12,7 +13,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * Butuh relasi: items.product.primaryImage, buyer.campus.university, seller.campus.university.
  * `role` dan `counterpart` relatif terhadap pengguna yang sedang melihat.
  *
- * @mixin \App\Models\Order
+ * @mixin Order
  */
 class OrderResource extends JsonResource
 {
@@ -46,6 +47,7 @@ class OrderResource extends JsonResource
             'cancel_reason' => $this->cancel_reason,
             'role' => $role,
             'counterpart' => [
+                'id' => $counterpart->id,
                 'name' => $counterpart->name,
                 'ktm_verified' => $counterpart->ktm_verified_at !== null,
                 'campus' => $counterpart->campus?->label,
@@ -58,6 +60,10 @@ class OrderResource extends JsonResource
                 'slug' => $item->product?->slug,
                 'image_url' => $item->product?->primaryImage?->url,
             ])->all(),
+            'review' => $this->review ? [
+                'rating' => $this->review->rating,
+                'comment' => $this->review->comment,
+            ] : null,
             'payment_info' => $showPayment ? $this->payment_snapshot : null,
             'payment_proof_url' => $this->payment_proof_path ? "/pesanan/{$this->code}/bukti-bayar" : null,
             'created_at' => $human($this->created_at),

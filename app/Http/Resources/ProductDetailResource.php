@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -10,7 +11,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * Membutuhkan relasi: images, seller, campus.university, category.
  * `is_wishlisted`, `in_cart`, dan `has_reported` diisi lewat loadExists() di controller (user login).
  *
- * @mixin \App\Models\Product
+ * @mixin Product
  */
 class ProductDetailResource extends JsonResource
 {
@@ -44,9 +45,14 @@ class ProductDetailResource extends JsonResource
                 'province' => $this->campus->province,
             ],
             'seller' => [
+                'id' => $this->seller->id,
                 'name' => $this->seller->name,
                 'ktm_verified' => $this->seller->ktm_verified_at !== null,
                 'member_since' => $this->seller->created_at->locale('id')->translatedFormat('F Y'),
+                'rating_average' => $this->seller->reviews_received_avg_rating
+                    ? round((float) $this->seller->reviews_received_avg_rating, 1)
+                    : null,
+                'reviews_count' => $this->seller->reviews_received_count,
             ],
             'posted_at' => $this->created_at->locale('id')->diffForHumans(),
             'is_owner' => $request->user()?->id === $this->seller_id,

@@ -52,7 +52,7 @@ class OrderController extends Controller
     {
         Gate::authorize('view', $order);
 
-        $order->load(self::RELATIONS);
+        $order->load([...self::RELATIONS, 'review']);
         $user = $request->user();
 
         // Penjual memilih rekening penerima saat menyetujui pesanan transfer.

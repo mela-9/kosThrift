@@ -43,12 +43,13 @@ export default function CampusSelect({ campuses, value, onChange, error }) {
                 </select>
             </FormField>
 
-            <FormField label="Kampus" htmlFor="campus_id" error={error}>
+            <FormField label="Kampus" htmlFor="campus_id" error={error} required>
                 <select
                     id="campus_id"
                     value={value}
                     onChange={(event) => onChange(event.target.value)}
                     disabled={!university}
+                    required
                     className={`${inputClass} pr-9`}
                 >
                     <option value="">{university ? 'Pilih kampus' : 'Pilih universitas dulu'}</option>

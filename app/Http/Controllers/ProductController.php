@@ -46,6 +46,7 @@ class ProductController extends Controller
         $user = $request->user();
 
         $product->load(['images', 'seller:id,name,ktm_verified_at,created_at', 'campus.university', 'category']);
+        $product->seller->loadCount('reviewsReceived')->loadAvg('reviewsReceived', 'rating');
 
         if ($user) {
             $product->loadExists([
