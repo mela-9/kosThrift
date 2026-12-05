@@ -25,6 +25,13 @@ $runtimeEnvironment = [
     'VIEW_COMPILED_PATH' => $runtimeStorage.'/framework/views',
 ];
 
+// Vercel terminates TLS at its proxy, so restore the original HTTPS context for PHP.
+$forwardedProto = strtolower(trim(explode(',', (string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''))[0]));
+if (! empty($_SERVER['VERCEL']) || $forwardedProto === 'https' || (getenv('APP_ENV') ?: 'production') === 'production') {
+    $_SERVER['HTTPS'] = 'on';
+    $_SERVER['SERVER_PORT'] = '443';
+}
+
 if (DIRECTORY_SEPARATOR === '/') {
     $runtimeEnvironment += [
         'APP_CONFIG_CACHE' => $runtimeStorage.'/bootstrap/cache/config.php',

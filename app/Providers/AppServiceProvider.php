@@ -18,8 +18,21 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        if ($this->app->environment('production') || request()->header('x-forwarded-proto') === 'https') {
+        $forwardedProto = strtolower(trim(explode(',', (string) request()->header('x-forwarded-proto', ''))[0]));
+        $forceHttps = $this->app->environment('production')
+            || ! empty($_SERVER['VERCEL'])
+            || $forwardedProto === 'https';
+
+        if ($forceHttps) {
             URL::forceScheme('https');
+
+            $rootUrl = (string) preg_replace('/^http:/i', 'https:', (string) config('app.url'));
+            if (! empty($_SERVER['HTTP_HOST'])) {
+                $rootUrl = 'https://'.$_SERVER['HTTP_HOST'];
+            }
+
+            URL::forceRootUrl($rootUrl);
+            Config::set('app.url', $rootUrl);
         }
 
         ResetPassword::toMailUsing(function (object $notifiable, string $token) {
