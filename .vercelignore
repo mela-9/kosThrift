@@ -1,0 +1,8 @@
+.env
+.env.*
+/.git
+/node_modules
+/vendor
+/database/database.sqlite
+/public/hot
+/storage/logs/*
